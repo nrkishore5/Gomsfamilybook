@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E8F6F2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Family Book">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%92%3C/text%3E%3C/svg%3E">
 <title>Gom's Family Book</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Pacifico&display=swap" rel="stylesheet">
 <style>
@@ -49,7 +55,7 @@ label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px;font-weigh
 .empty{color:var(--mute);padding:6px 0}
 h2{font-size:16px;margin:0 0 8px}
 .hide{display:none!important}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:#fff;border-top:1px solid var(--line);padding:6px max(4px,calc(50% - 280px)) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(59,169,156,.10)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:#fff;border-top:1px solid var(--line);padding:6px max(4px,calc(50% - 280px)) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(59,169,156,.10)}
 .tabs button{flex-direction:column;gap:2px;padding:6px 2px;font-size:11px;font-weight:700;background:transparent;color:var(--mute);border-radius:10px;min-width:0}
 .tabs button.on{background:var(--soft);color:var(--pri)}
 .sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.ph+.sec{border-top:0;margin-top:6px;padding-top:0}
@@ -63,10 +69,10 @@ input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--pri);fl
 .wk{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 12px;margin-bottom:6px;background:var(--bg);color:var(--ink);border-radius:12px;font-weight:800;text-align:left}
 .wk .m{font-weight:600;font-size:12px;color:var(--mute)}
 .wk.sel{background:var(--pri);color:#fff}.wk.sel .m{color:#fff}
-.yg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.yg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .yt{flex-direction:column;height:72px;gap:2px;background:var(--bg);color:var(--ink);border-radius:12px;font-weight:800}
 .yt small{font-size:12px;color:#B5560F;font-weight:800}.yt.cur{outline:2px solid var(--acc)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal .dh{font-size:11px;color:var(--mute);text-align:center;font-weight:700;padding:2px 0}
 .cal button.dc{flex-direction:column;justify-content:flex-start;gap:2px;height:54px;padding:5px 1px;background:var(--bg);color:var(--ink);border-radius:10px;font-weight:700;font-size:13px;line-height:1.1;min-width:0}
 .cal button.dc small{font-size:10px;font-weight:800;color:#B5560F}
@@ -89,15 +95,15 @@ input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--pri);fl
 .panel{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto}
 .ph{display:flex;justify-content:space-between;align-items:center}.ph b{font-size:18px}
 .seg{display:flex;gap:6px;margin:6px 0}.seg button{flex:1;background:var(--bg);color:var(--mute)}.seg button.on{background:var(--soft);color:var(--pri);outline:2px solid var(--pri)}
-.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .cc{padding:6px 6px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;justify-content:flex-start;border-radius:12px}
 .cc .ci{width:26px;height:26px;font-size:15px;border-radius:8px}
 .cc.on{border-color:var(--pri);background:var(--soft)}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
 .kp{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:var(--sh)}
 .kp b{font-size:17px;display:block;line-height:1.2}.kp .m{color:var(--mute);font-size:12px}
 canvas{display:block;width:100%}
-.cus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.cus label{margin:0 0 2px}
+.cus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}.cus label{margin:0 0 2px}
 .top{align-items:flex-start}.ut{display:flex;flex-direction:column;align-items:flex-end;flex:none}.ut small{font-size:12px}
 .tw{overflow-x:auto}.rt{border-collapse:collapse;width:100%;font-size:13px}.rt th{background:var(--soft);text-align:left;padding:8px;white-space:nowrap}.rt td{padding:7px 8px;border-top:1px solid var(--line);white-space:nowrap}.rt .r{text-align:right}.rt tfoot td{font-weight:800;background:var(--bg)}
 /* ---- Colourful theme ---- */
@@ -133,7 +139,7 @@ button.acc{background:linear-gradient(135deg,#0F9B8E,#2E86DE);color:#fff;box-sha
 #app .card>h2::before,.sec>h2::before{content:attr(data-e);display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:var(--hr,50%);background:var(--hb,#DDF3EE);font-size:17px;margin-right:10px}
 #app .card>h2::after,.sec>h2::after{margin:0 4px 3px auto}
 /* ---- Other looks (Settings > Appearance) ---- */
-#stThemes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#stThemes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .th{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding:10px;background:var(--bg);border:2px solid var(--line);text-align:left;color:var(--ink)}
 .th.on{border-color:var(--pri)}
 .th .sw{display:flex;padding-left:6px}.th .sw i{width:22px;height:22px;border-radius:50%;margin-left:-6px;border:2px solid var(--card)}
@@ -203,6 +209,47 @@ body[data-theme=bold] .kp{border-top:2px solid #1A1A2E;border-right:2px solid #1
 /* app name: extra room so the script lettering is never cut off */
 .brand{display:inline-block;line-height:1.45;padding:4px 14px 12px 8px;font-size:clamp(23px,7.2vw,28px);white-space:nowrap}
 .top>.brand,.top h1.brand{margin:-4px 0 -8px -8px}
+/* ---- Fit every screen: phones, tablets, portrait and landscape ---- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}
+body{overflow-x:hidden;-webkit-tap-highlight-color:transparent;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+button,select,input,label{touch-action:manipulation}
+button.ghost{min-height:40px;min-width:40px}
+input:not([type=checkbox]):not([type=file]),select{min-height:44px;min-width:0;max-width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.sheet{top:0;right:0;bottom:0;left:0}
+.panel{max-height:94vh;max-height:94dvh;-webkit-overflow-scrolling:touch}
+.big{font-size:clamp(30px,10vw,42px)}
+.tabs{padding-left:max(4px,env(safe-area-inset-left),calc(50% - 280px));padding-right:max(4px,env(safe-area-inset-right),calc(50% - 280px))}
+.fab{right:max(16px,env(safe-area-inset-right),calc(50% - 264px))}
+@media (min-width:700px){
+  .wrap{max-width:680px}.panel{max-width:640px}
+  .tabs{padding-left:max(4px,env(safe-area-inset-left),calc(50% - 340px));padding-right:max(4px,env(safe-area-inset-right),calc(50% - 340px))}
+  .fab{right:max(16px,env(safe-area-inset-right),calc(50% - 324px))}
+}
+@media (max-width:360px){
+  .wrap{padding:12px}
+  .tabs button{font-size:10px}.tabs button [data-i]{width:26px;height:26px}
+  #ring{width:68px!important;height:68px!important}
+  .exp{gap:8px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+  .wrap{max-width:720px}
+  .tabs{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+  .tabs button{flex-direction:row;justify-content:center;gap:6px;padding:3px 2px;font-size:12px}
+  .tabs button [data-i]{width:24px;height:24px}
+  .fab{bottom:calc(env(safe-area-inset-bottom) + 56px);height:46px}
+  .panel{max-height:98vh;max-height:98dvh}
+  .cal button.dc{height:44px}
+}
+/* ---- No sideways overflow on any phone ---- */
+*,*::before,*::after{box-sizing:border-box}
+.panel{overflow-x:hidden}
+.top{flex-wrap:wrap;gap:2px 8px}.top>div:first-child{min-width:0}.top>div:last-child{margin-left:auto}
+.cc{flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:8px 4px;font-size:12px;line-height:1.15;min-width:0;overflow:hidden;overflow-wrap:anywhere}
+.tabs button{font-size:clamp(9px,2.9vw,11px);overflow:hidden;white-space:nowrap}
+.exp>div{min-width:0}.exp .t div,.exp .m,.kp{overflow-wrap:anywhere}
+.chip{max-width:100%;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -521,7 +568,7 @@ const tabsShown = () => { try { const v = JSON.parse(localStorage.getItem('tabsS
 function applyTabs() {
   const on = tabsShown(), bs = [...$('tabs').children];
   bs.forEach(b => b.classList.toggle('hide', !on.includes(b.dataset.t)));
-  $('tabs').style.gridTemplateColumns = `repeat(${on.length}, 1fr)`;
+  $('tabs').style.gridTemplateColumns = `repeat(${on.length}, minmax(0, 1fr))`;
   const cur = bs.find(b => b.classList.contains('on')); if (cur && !on.includes(cur.dataset.t)) bs[0].click();
 }
 const renderTabList = () => { const on = tabsShown(); $('stTabList').innerHTML = TAB_KEYS.map(k => `<label class="ck"><input type="checkbox" data-tk="${k}" ${on.includes(k) ? 'checked' : ''} ${k === 'home' ? 'disabled' : ''}><span>${TAB_NAMES[k]}</span></label>`).join(''); };
@@ -609,11 +656,15 @@ $('clGo').onclick = () => {
   }, '', 'I understand this cannot be undone');
 };
 
-const THEMES = [['colour','Colourful',['#F2603C','#7A5CC9','#0F9B8E']], ['night','Night',['#4F46E5','#DB2777','#2DD4BF']], ['clean','Clean',['#2563EB','#111827','#E5E7EB']], ['bold','Bold',['#FFD23F','#FF6B9D','#4ECDC4']]];
+const THEMES = [['colour','Colourful',['#F2603C','#7A5CC9','#0F9B8E']], ['night','Night',['#4F46E5','#DB2777','#2DD4BF']], ['clean','Clean',['#2563EB','#111827','#E5E7EB']], ['bold','Bold',['#FFD23F','#FF6B9D','#4ECDC4']], ['auto','Auto (follows phone)',['#F2603C','#4F46E5','#0E1424']]];
 const THEME_BAR = {colour:'#E8F6F2', night:'#0E1424', clean:'#F6F7F9', bold:'#FFF8E7'};
 const themeNow = () => { try { const t = localStorage.getItem('theme'); return THEMES.some(x => x[0] === t) ? t : 'colour'; } catch (e) { return 'colour'; } };
-function applyTheme() { const t = themeNow(); document.body.dataset.theme = t; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_BAR[t]; }
+const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+const themeEff = () => { const t = themeNow(); return t === 'auto' ? (mq && mq.matches ? 'night' : 'colour') : t; };
+function applyTheme() { const t = themeEff(); document.body.dataset.theme = t; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_BAR[t]; }
 function renderThemes() { const cur = themeNow(); $('stThemes').innerHTML = THEMES.map(([k, n, c]) => `<button type="button" class="th${k === cur ? ' on' : ''}" data-th="${k}"><span class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</span><span class="nm">${n}${k === cur ? ic('check') : ''}</span></button>`).join(''); }
+const onScheme = () => { if (themeNow() === 'auto') { applyTheme(); render(); if (!$('t-chart').classList.contains('hide')) drawCharts(); } };
+if (mq) { if (mq.addEventListener) mq.addEventListener('change', onScheme); else if (mq.addListener) mq.addListener(onScheme); }
 $('stThemes').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   try { localStorage.setItem('theme', b.dataset.th); } catch (err) {}
@@ -1274,6 +1325,14 @@ $('rXl').onclick = async () => {
   a.href = URL.createObjectURL(new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download = 'gom-family-book-report-' + $('rt').value + '-' + today() + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
+
+// ---- Re-fit charts and layout when the phone is rotated or resized ----
+let rzT, lastW = window.innerWidth;
+const refit = () => { clearTimeout(rzT); rzT = setTimeout(() => {
+  if (!user || window.innerWidth === lastW) return; lastW = window.innerWidth;
+  render(); if (!$('t-chart').classList.contains('hide')) drawCharts(); if (!$('t-rep').classList.contains('hide')) renderReport();
+}, 200); };
+window.addEventListener('resize', refit); window.addEventListener('orientationchange', refit);
 
 // ---- Expand / collapse: tap any section heading ----
 const colState = () => { try { return JSON.parse(localStorage.getItem('collapsed')) || []; } catch (e) { return []; } };
