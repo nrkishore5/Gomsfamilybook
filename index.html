@@ -399,6 +399,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
 <div class="sheet hide" id="ssheet">
   <div class="panel">
     <div class="ph"><b>Settings</b><button type="button" class="ghost" id="closeS" aria-label="Close"><span data-i="x"></span></button></div>
+    <div class="sec"><h2>General</h2>
+      <label for="gApp">App name</label><input id="gApp" maxlength="30">
+      <label for="gMe">Your name (shown on your entries)</label><input id="gMe" maxlength="20">
+      <div class="row"><div><label for="gBud">Monthly budget (₹)</label><input id="gBud" type="number" inputmode="decimal" min="0"></div><div><label for="gAl">High-spend alert (₹)</label><input id="gAl" type="number" inputmode="decimal" min="0"></div></div>
+      <button type="button" class="acc" id="gSave" style="width:100%;margin-top:10px"><span data-i="check"></span>Save</button>
+      <div class="err" id="gMsg"></div>
+    </div>
     <div class="sec"><h2>Appearance</h2><div id="stThemes"></div><div class="note" style="margin-top:6px">Pick a look for the app. Applies to this device only.</div></div>
     <div class="sec"><h2>Tabs on screen</h2>
     <div id="stTabList"></div>
@@ -413,6 +420,21 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
     <div class="row"><button type="button" class="acc" id="bkBtn"><span data-i="download"></span>Backup now</button><button type="button" id="rsBtn"><span data-i="upload"></span>Restore</button></div>
     <input type="file" id="rsFile" accept=".json,application/json" class="hide">
     <div class="err" id="bkMsg"></div></div>
+    <div class="sec"><h2>Auto backup</h2>
+      <label class="ck"><input type="checkbox" id="abOn"><span>Back up automatically</span></label>
+      <div id="abOpts" class="hide">
+        <label for="abFreq">How often</label>
+        <select id="abFreq"><option value="1">Every day</option><option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option><option value="custom">Custom…</option></select>
+        <div id="abCustomRow" class="hide"><label for="abDays">Every how many days?</label><input id="abDays" type="number" min="1" max="365" inputmode="numeric"></div>
+        <label for="abKeep">Keep the latest</label>
+        <select id="abKeep"><option value="5">5 backups</option><option value="10">10 backups</option><option value="20">20 backups</option><option value="30">30 backups</option></select>
+      </div>
+      <div class="note" id="abInfo" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="acc" id="abSave"><span data-i="check"></span>Save</button><button type="button" id="abNow">Save a backup now</button></div>
+      <div class="note" style="margin-top:8px">It runs when someone opens the app after the chosen time has passed (a web app cannot run while closed). Backups are kept inside your database, so also download a file with "Backup now" above once in a while.</div>
+      <div class="err" id="abMsg"></div>
+      <div id="abList"></div>
+    </div>
     <div class="sec"><h2>Cleanup</h2>
       <div class="note" id="hostLine" style="margin-bottom:8px"></div>
       <button type="button" id="hostBtn" style="width:100%;margin-bottom:10px"><span data-i="gear"></span><span id="hostBtnTxt">Set host</span></button>
@@ -579,6 +601,100 @@ $('stTabList').onchange = e => {
   applyTabs();
 };
 applyTabs();
+// ---- General settings: app name, your name, budget, alert ----
+const DEF_APP = "Gom's Family Book";
+let appName = (() => { try { return localStorage.getItem('appName') || DEF_APP; } catch (e) { return DEF_APP; } })();
+function applyAppName(n) {
+  appName = n; document.querySelectorAll('.brand').forEach(e => { e.textContent = n; }); document.title = n;
+  const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = n.slice(0, 20);
+}
+applyAppName(appName);
+const gMsg = (t, ok) => { $('gMsg').textContent = t; $('gMsg').style.color = ok ? 'var(--good)' : ''; };
+function renderGeneral() { $('gApp').value = appName; $('gMe').value = nameOf(user); $('gBud').value = budget || ''; $('gAl').value = limit || ''; gMsg(''); }
+async function renameMine(n) {
+  const refs = [...items.map(x => ['expenses', x]), ...deposits.map(x => ['deposits', x]), ...loans.map(x => ['loans', x])].filter(([, x]) => x.uid === user.uid && x.name !== n).map(([c, x]) => db.collection(c).doc(x.id));
+  for (let i = 0; i < refs.length; i += 400) { const b = db.batch(); refs.slice(i, i + 400).forEach(r => b.update(r, {name:n})); await b.commit(); }
+}
+$('gSave').onclick = async () => {
+  const nm = $('gApp').value.trim() || DEF_APP, me = $('gMe').value.trim(), b = parseFloat($('gBud').value), a = parseFloat($('gAl').value);
+  gMsg('');
+  try {
+    await db.doc('settings/app').set({name:nm});
+    if (!isNaN(b) && b >= 0) await db.doc('settings/budget').set({amount:b}, {merge:true});
+    if (!isNaN(a) && a >= 0) await db.doc('settings/alert').set({amount:a}, {merge:true});
+    if (me && me !== nameOf(user)) {
+      await db.doc('settings/names').set({[user.uid]: me}, {merge:true});
+      if (confirm('Also change your name on your past entries?')) await renameMine(me);
+    }
+    gMsg('Saved.', true);
+  } catch (err) { gMsg('Could not save. Check your internet and try again.'); }
+};
+
+// ---- Auto backup (kept inside the database; frequency chosen by the user) ----
+let abCfg = {on:false, days:7, keep:10, last:''}, abChecked = false;
+const daysSince = d => d ? Math.floor((new Date(today() + 'T00:00:00') - new Date(d + 'T00:00:00')) / 86400000) : Infinity;
+const abMsg = (t, ok) => { $('abMsg').textContent = t; $('abMsg').style.color = ok ? 'var(--good)' : ''; };
+async function snapshotData() {
+  const col = async c => Object.fromEntries((await db.collection(c).get()).docs.map(x => [x.id, x.data()]));
+  const sd = async p => { const x = await db.doc(p).get(); return x.exists ? x.data() : null; };
+  const [expenses, accs, deps, lns] = await Promise.all(['expenses','accounts','deposits','loans'].map(col));
+  const [bu, al, ca, ap] = await Promise.all(['settings/budget','settings/alert','settings/categories','settings/app'].map(sd));
+  return {app:'gom-family-book', version:1, exported:new Date().toISOString(), expenses, accounts:accs, deposits:deps, loans:lns, settings:{budget:bu, alert:al, categories:ca, app:ap}};
+}
+async function runBackup(by) {
+  const d = await snapshotData(), json = JSON.stringify(d);
+  if (json.length > 900000) throw new Error('The data is too large to keep inside the app. Use "Backup now" above to download a file.');
+  const id = String(Date.now()), n = ['expenses','accounts','deposits','loans'].reduce((t, c) => t + Object.keys(d[c]).length, 0);
+  await db.collection('backupData').doc(id).set({json});
+  await db.collection('backups').doc(id).set({created:Date.now(), by, count:n});
+  await db.doc('settings/autobackup').set({last:today()}, {merge:true});
+  const all = await db.collection('backups').orderBy('created', 'desc').get();
+  for (const x of all.docs.slice(Math.max(1, Number(abCfg.keep) || 10))) { await db.collection('backupData').doc(x.id).delete(); await x.ref.delete(); }
+}
+async function abCheck() {
+  if (!user) return;
+  try {
+    const x = await db.doc('settings/autobackup').get(), d = Object.assign({on:false, days:7, keep:10, last:''}, x.exists ? x.data() : {});
+    if (d.on && daysSince(d.last) >= Number(d.days)) { await runBackup(nameOf(user)); loadBackups(); }
+  } catch (err) {}
+}
+function renderAb() {
+  $('abOn').checked = !!abCfg.on; $('abOpts').classList.toggle('hide', !abCfg.on);
+  const std = [1, 3, 7, 14, 30].includes(Number(abCfg.days));
+  $('abFreq').value = std ? String(abCfg.days) : 'custom'; $('abCustomRow').classList.toggle('hide', std); $('abDays').value = std ? '' : abCfg.days;
+  $('abKeep').value = String(abCfg.keep);
+  const nx = abCfg.last ? addDays(abCfg.last, Number(abCfg.days)) : today();
+  $('abInfo').textContent = abCfg.on ? `Last backup: ${abCfg.last ? fmtDY(abCfg.last) : 'none yet'}. The next one runs when someone opens the app on or after ${fmtDY(nx < today() ? today() : nx)}.` : 'Auto backup is off.';
+}
+$('abOn').onchange = () => $('abOpts').classList.toggle('hide', !$('abOn').checked);
+$('abFreq').onchange = () => $('abCustomRow').classList.toggle('hide', $('abFreq').value !== 'custom');
+$('abSave').onclick = async () => {
+  const fv = $('abFreq').value, days = fv === 'custom' ? Math.min(365, Math.max(0, parseInt($('abDays').value) || 0)) : Number(fv);
+  if (!days) { abMsg('Enter how many days between backups (1 to 365).'); return; }
+  try { await db.doc('settings/autobackup').set({on:$('abOn').checked, days, keep:Number($('abKeep').value)}, {merge:true}); abMsg('Saved.', true); } catch (err) { abMsg('Could not save. Try again.'); }
+};
+$('abNow').onclick = async () => {
+  abMsg('Saving a backup…', true);
+  try { await runBackup(nameOf(user)); abMsg('Backup saved.', true); loadBackups(); } catch (err) { abMsg(err.message || 'Backup failed. Try again.'); }
+};
+async function loadBackups() {
+  try {
+    const q = await db.collection('backups').orderBy('created', 'desc').limit(30).get();
+    $('abList').innerHTML = q.docs.length ? q.docs.map(x => { const b = x.data(); return `<div class="exp"><div><div>${new Date(b.created).toLocaleString('en-IN', {day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'})}</div><div class="m">${b.count} records · ${esc(b.by || '')}</div></div><div><button class="ghost" data-abr="${x.id}">Restore</button><button class="ghost" data-abd="${x.id}">Download</button></div></div>`; }).join('') : '<div class="empty">No saved backups yet.</div>';
+  } catch (err) { $('abList').innerHTML = ''; }
+}
+$('abList').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; const id = b.dataset.abr || b.dataset.abd; if (!id) return;
+  try {
+    const x = await db.collection('backupData').doc(id).get();
+    if (!x.exists) { abMsg('That backup is no longer available.'); return; }
+    if (b.dataset.abd) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x.data().json], {type:'application/json'}));
+      a.download = 'gom-family-book-backup-' + new Date(Number(id)).toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } else restoreFrom(JSON.parse(x.data().json), abMsg);
+  } catch (err) { abMsg('Could not open that backup. Try again.'); }
+};
+
 // ---- Cleanup: only the host (email + password) can authorize ----
 let host = '', clMode = 'now', chAct = null;
 function renderHost() {
@@ -672,7 +788,7 @@ $('stThemes').onclick = e => {
 };
 applyTheme();
 const bkMsg = (t, ok) => { $('bkMsg').textContent = t; $('bkMsg').style.color = ok ? 'var(--good)' : ''; };
-$('setBtn').onclick = () => { renderThemes(); renderTabList(); renderSettings(); renderHost(); bkMsg(''); $('ncErr').textContent = ''; openSheet('ssheet', true); };
+$('setBtn').onclick = () => { renderGeneral(); renderThemes(); renderTabList(); renderSettings(); renderHost(); renderAb(); loadBackups(); bkMsg(''); $('ncErr').textContent = ''; openSheet('ssheet', true); };
 $('closeS').onclick = () => openSheet('ssheet', false);
 $('bkBtn').onclick = () => {
   const col = a => Object.fromEntries(a.map(({id, ...r}) => [id, r]));
@@ -683,25 +799,30 @@ $('bkBtn').onclick = () => {
   bkMsg('Backup downloaded. Keep the file somewhere safe.', true);
 };
 $('rsBtn').onclick = () => $('rsFile').click();
-$('rsFile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return; bkMsg('');
-  let d; try { d = JSON.parse(await f.text()); } catch (err) { bkMsg('That file could not be read. Choose a backup file made by this app.'); return; }
+async function restoreFrom(d, say = bkMsg) {
   const cols = ['expenses','accounts','deposits','loans'];
-  if (!d || d.app !== 'gom-family-book' || !cols.every(c => d[c] && typeof d[c] === 'object')) { bkMsg('This does not look like a backup from this app.'); return; }
+  if (!d || d.app !== 'gom-family-book' || !cols.every(c => d[c] && typeof d[c] === 'object')) { say('This does not look like a backup from this app.'); return; }
   const ops = [];
   cols.forEach(c => Object.entries(d[c]).forEach(([id, r]) => { if (r && typeof r === 'object' && id && !id.includes('/')) ops.push([db.collection(c).doc(id), r]); }));
   const n = ops.length, st = d.settings || {};
   if (st.budget) ops.push([db.doc('settings/budget'), {amount:Number(st.budget.amount) || 0}]);
   if (st.alert) ops.push([db.doc('settings/alert'), {amount:Number(st.alert.amount) || 0}]);
   if (st.categories) ops.push([db.doc('settings/categories'), {custom:st.categories.custom || [], removed:st.categories.removed || []}]);
+  if (st.app && st.app.name) ops.push([db.doc('settings/app'), {name:String(st.app.name).slice(0, 30)}]);
   if (!confirm(`Restore ${n} records from the backup made on ${new Date(d.exported).toLocaleDateString('en-IN')}?\n\nRecords with the same ID are overwritten. Nothing is deleted.`)) return;
   try {
     for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach(([ref, r]) => b.set(ref, r)); await b.commit(); }
-    bkMsg(`Restored ${n} records.`, true);
-  } catch (err) { bkMsg('Restore failed. Check your internet and try again.'); }
+    say(`Restored ${n} records.`, true);
+  } catch (err) { say('Restore failed. Check your internet and try again.'); }
+}
+$('rsFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; bkMsg('');
+  let d; try { d = JSON.parse(await f.text()); } catch (err) { bkMsg('That file could not be read. Choose a backup file made by this app.'); return; }
+  restoreFrom(d);
 };
 
-const nameOf = u => { const n = (u.email || 'member').split('@')[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
+let NAMES = {};
+const nameOf = u => NAMES[u.uid] || (() => { const n = (u.email || 'member').split('@')[0]; return n.charAt(0).toUpperCase() + n.slice(1); })();
 const accName = id => (accounts.find(a => a.id === id) || {}).name || 'No account';
 const isCr = x => x.type === 'credit';
 const canDel = x => user && x.uid === user.uid && x.created && new Date(x.created).toDateString() === new Date().toDateString();
@@ -735,6 +856,9 @@ auth.onAuthStateChanged(u => {
   unsubs.push(db.doc('settings/budget').onSnapshot(s => { budget = s.exists ? Number(s.data().amount) || 0 : 0; render(); }, () => {}));
   unsubs.push(db.doc('settings/alert').onSnapshot(s => { limit = s.exists ? Number(s.data().amount) || 0 : 1000; render(); }, () => {}));
   unsubs.push(db.doc('settings/categories').onSnapshot(s => { const d = s.exists ? s.data() : {}; catCfg = {custom:d.custom || [], removed:d.removed || []}; applyCats(); render(); if (!$('ssheet').classList.contains('hide')) renderSettings(); }, () => {}));
+  unsubs.push(db.doc('settings/names').onSnapshot(s => { NAMES = s.exists ? s.data() : {}; $('who').textContent = 'Signed in as ' + nameOf(user); render(); }, () => {}));
+  unsubs.push(db.doc('settings/app').onSnapshot(s => { if (s.exists && s.data().name) { try { localStorage.setItem('appName', s.data().name); } catch (e) {} applyAppName(s.data().name); } }, () => {}));
+  unsubs.push(db.doc('settings/autobackup').onSnapshot(s => { abCfg = Object.assign({on:false, days:7, keep:10, last:''}, s.exists ? s.data() : {}); renderAb(); if (!abChecked) { abChecked = true; setTimeout(abCheck, 5000); } }, () => {}));
   unsubs.push(db.doc('settings/host').onSnapshot(s => { host = s.exists ? (s.data().email || '') : ''; renderHost(); }, () => {}));
   unsubs.push(db.collection('expenses').onSnapshot(snap => {
     items = snap.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => b.date.localeCompare(a.date) || (b.created||0) - (a.created||0));
@@ -1336,7 +1460,7 @@ window.addEventListener('resize', refit); window.addEventListener('orientationch
 
 // ---- Expand / collapse: tap any section heading ----
 const colState = () => { try { return JSON.parse(localStorage.getItem('collapsed')) || []; } catch (e) { return []; } };
-const HE = {'By category':'🧩','By person':'👨‍👩‍👧',"This month's entries":'🧾','Account balances':'🏦','Money added':'💰','Borrow / lend details':'🤝','Add borrow / lend':'✍️','calHead':'📅','calDayTitle':'🗓️','rTitle':'📑','Reports':'📊','Expenses by category':'🥧','Last 7 days':'📆','Spending trend this month':'📈','Spent vs account balance':'⚖️','Spent vs budget (6 months)':'🎯','Custom chart':'🎨','Appearance':'🎨','Cleanup':'🧹','Tabs on screen':'🧭','Categories':'🏷️','Database backup & restore':'💾'};
+const HE = {'By category':'🧩','By person':'👨‍👩‍👧',"This month's entries":'🧾','Account balances':'🏦','Money added':'💰','Borrow / lend details':'🤝','Add borrow / lend':'✍️','calHead':'📅','calDayTitle':'🗓️','rTitle':'📑','Reports':'📊','Expenses by category':'🥧','Last 7 days':'📆','Spending trend this month':'📈','Spent vs account balance':'⚖️','Spent vs budget (6 months)':'🎯','Custom chart':'🎨','General':'⚙️','Auto backup':'🛟','Appearance':'🎨','Cleanup':'🧹','Tabs on screen':'🧭','Categories':'🏷️','Database backup & restore':'💾'};
 const HB = ['#FFE8DF','#DDF3EE','#EBE5FA','#DDEBFA','#FFF1CF','#FBE3F0'], HR = ['50%','10px','14px 14px 4px 14px','4px 14px 14px 14px'];
 document.querySelectorAll('#app .card > h2, .sec > h2').forEach((h, i) => {
   const box = h.parentElement, k = h.id || h.textContent.trim();
