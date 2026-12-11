@@ -250,6 +250,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
 .tabs button{font-size:clamp(9px,2.9vw,11px);overflow:hidden;white-space:nowrap}
 .exp>div{min-width:0}.exp .t div,.exp .m,.kp{overflow-wrap:anywhere}
 .chip{max-width:100%;overflow-wrap:anywhere}
+/* ---- Cards tab ---- */
+.tabs button[data-t=card]{--c:#5B6CE0;--cs:#E4E8FF}
+.tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+.tabs button{font-size:var(--tf,clamp(9px,2.9vw,11px))}
+#cardList details summary{padding:6px 0}
+#cardList .exp:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -270,7 +276,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
   <div class="top"><h1 class="brand">Gom's Family Book</h1><div class="ut"><small id="who"></small><div><button class="ghost" id="xl"><span data-i="download"></span>Export</button><button class="ghost" id="setBtn" aria-label="Settings"><span data-i="gear"></span></button><button class="ghost" id="out" aria-label="Sign out"><span data-i="logout"></span></button></div></div></div>
 
   <div class="tabs" id="tabs">
-    <button data-t="home" class="on"><span data-i="list"></span>Expenses</button><button data-t="acc"><span data-i="wallet"></span>Accounts</button><button data-t="loan"><span data-i="repeat"></span>Borrow</button><button data-t="cal"><span data-i="cal"></span>Calendar</button><button data-t="chart"><span data-i="chart"></span>Charts</button><button data-t="rep"><span data-i="file"></span>Reports</button>
+    <button data-t="home" class="on"><span data-i="list"></span>Expenses</button><button data-t="acc"><span data-i="wallet"></span>Accounts</button><button data-t="card"><span data-i="card"></span>Cards</button><button data-t="loan"><span data-i="repeat"></span>Borrow</button><button data-t="cal"><span data-i="cal"></span>Calendar</button><button data-t="chart"><span data-i="chart"></span>Charts</button><button data-t="rep"><span data-i="file"></span>Reports</button>
   </div>
 
   <div class="month" id="mnav">
@@ -294,16 +300,29 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
       </div>
     </div>
     <div class="alert hide" id="alertBox"></div>
+      <div class="alert hide" id="cardAlert"></div>
+      <div class="alert hide" id="remBox"></div>
     <div class="card"><h2>By category</h2><div id="cats"></div></div>
     <div class="card"><h2>By person</h2><div class="chips" id="people"></div></div>
     <div class="card"><h2>This month's entries</h2><div class="note" style="margin-bottom:6px">You can delete your own entry only on the day you added it.</div><div id="list"></div></div>
   </section>
 
   <section id="t-acc" class="hide">
-    <div class="card hero"><div class="sub">Total balance, all accounts</div><div class="big" id="totBal">₹0</div></div>
+    <div class="card hero"><div class="sub">Total balance (credit cards not included)</div><div class="big" id="totBal">₹0</div></div>
     <div class="row" style="margin-bottom:12px"><button class="acc" id="addAcc"><span data-i="plus"></span>Add account</button><button class="acc" id="addMoney"><span data-i="plus"></span>Add money</button></div>
     <div class="card"><h2>Account balances</h2><div id="accList"></div></div>
     <div class="card"><h2>Money added</h2><div class="note" style="margin-bottom:6px">Only the person who added a record can edit or delete it.</div><div id="depList"></div></div>
+  </section>
+
+  <section id="t-card" class="hide">
+    <div class="card hero"><div class="sub">Owed on all credit cards</div><div class="big" id="kOwed">₹0</div><div class="sub" id="kSub"></div><div class="track"><i id="kBar"></i></div></div>
+    <div class="row" style="margin-bottom:12px"><button class="acc" id="addCard"><span data-i="plus"></span>Add card</button><button class="acc" id="payCard"><span data-i="check"></span>Pay card</button></div>
+    <div class="alert hide" id="cAlerts"></div>
+    <div id="cardList"></div>
+    <div class="card"><h2>Card spending, last 6 months</h2><canvas id="kv1"></canvas></div>
+    <div class="card"><h2>Owed vs credit limit</h2><canvas id="kv2"></canvas></div>
+    <div class="card"><h2>Spending by billing cycle</h2><select id="kvc"></select><canvas id="kv3" style="margin-top:8px"></canvas></div>
+    <div class="card"><h2>Card payments</h2><div id="payList"></div></div>
   </section>
 
   <section id="t-loan" class="hide">
@@ -435,6 +454,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
       <div class="err" id="abMsg"></div>
       <div id="abList"></div>
     </div>
+    <div class="sec"><h2>Daily reminder</h2>
+      <label class="ck"><input type="checkbox" id="rmOn"><span>Remind me in the app if I have not added today's expenses</span></label>
+      <label for="rmTime">Reminder time</label><input id="rmTime" type="time" value="21:00">
+      <button type="button" class="acc" id="rmIcs" style="width:100%;margin-top:10px"><span data-i="download"></span>Add a daily alarm to my phone calendar</button>
+      <div class="note" style="margin-top:8px">The calendar alarm rings on your phone every day at this time, even when the app is closed. Open the downloaded file and save it to your calendar. The in-app reminder shows at the top of the Expenses screen when you open the app after this time. The time applies to this phone only.</div>
+    </div>
     <div class="sec"><h2>Cleanup</h2>
       <div class="note" id="hostLine" style="margin-bottom:8px"></div>
       <button type="button" id="hostBtn" style="width:100%;margin-bottom:10px"><span data-i="gear"></span><span id="hostBtnTxt">Set host</span></button>
@@ -448,6 +473,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
       <label class="ck"><input type="checkbox" id="cx1" checked><span>Expenses and credit notes</span></label>
       <label class="ck"><input type="checkbox" id="cx2" checked><span>Money added</span></label>
       <label class="ck"><input type="checkbox" id="cx3" checked><span>Borrow / lend records</span></label>
+      <label class="ck"><input type="checkbox" id="cx5" checked><span>Credit card payments</span></label>
       <label class="ck" id="cx4row"><input type="checkbox" id="cx4"><span>Accounts (including opening balances)</span></label>
       <div class="note">Immediate removes the ticked items for all dates. By period removes only records in that period (borrow / lend: settled ones only). A backup file downloads first, and the host must authorize.</div>
       <button type="button" id="clGo" style="width:100%;margin-top:8px;background:#D9534F;color:#fff"><span data-i="trash"></span>Review &amp; clean up</button>
@@ -468,6 +494,36 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
     <label class="ck" id="chOkRow"><input type="checkbox" id="chOk"><span id="chOkTxt"></span></label>
     <div class="err" id="chErr"></div>
     <button class="acc" id="chGo" style="width:100%"><span data-i="check"></span><span id="chGoTxt">Authorize</span></button>
+  </form>
+</div>
+
+<!-- Credit card form -->
+<div class="sheet hide" id="ksheet">
+  <form class="panel" id="ckForm">
+    <div class="ph"><b id="cdTitle">Add credit card</b><button type="button" class="ghost" id="closeCK" aria-label="Close"><span data-i="x"></span></button></div>
+    <label for="cdn">Card name</label><input id="cdn" maxlength="30" placeholder="e.g. HDFC Regalia" required>
+    <div class="row"><div><label for="cdl">Credit limit (₹)</label><input id="cdl" type="number" inputmode="decimal" min="0" step="1" required></div><div><label for="cdo">Owed right now (₹)</label><input id="cdo" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div></div>
+    <label for="cds">Owed amount is as of (date)</label><input id="cds" type="date" required>
+    <div class="row"><div><label for="cdb">Billing date (day of month)</label><input id="cdb" type="number" inputmode="numeric" min="1" max="31" value="1" required></div><div><label for="cdd">Pay within (days)</label><input id="cdd" type="number" inputmode="numeric" min="1" max="60" value="20" required></div></div>
+    <div class="row"><div><label for="cdp">Alert at % of limit used</label><input id="cdp" type="number" inputmode="numeric" min="0" max="100" value="80"></div><div><label for="cdr">Remind days before due</label><input id="cdr" type="number" inputmode="numeric" min="0" max="30" value="3"></div></div>
+    <div class="note">Set an alert to 0 to switch it off. "Owed right now" counts from the date you pick and is billed on the next billing date after it. Every expense saved with this card as its account is added automatically.</div>
+    <div class="err" id="cdErr"></div>
+    <button class="acc" style="width:100%"><span data-i="check"></span>Save card</button>
+    <button type="button" class="ghost" id="cdDel" style="width:100%;color:var(--bad)">Delete this card</button>
+  </form>
+</div>
+
+<!-- Pay credit card -->
+<div class="sheet hide" id="psheet">
+  <form class="panel" id="cpForm">
+    <div class="ph"><b id="cpTitle">Pay credit card</b><button type="button" class="ghost" id="closeCP" aria-label="Close"><span data-i="x"></span></button></div>
+    <label for="cpc">Card</label><select id="cpc"></select>
+    <div class="note" id="cpInfo" style="margin-top:6px"></div>
+    <div class="row"><div><label for="cpa">Amount (₹)</label><input id="cpa" type="number" inputmode="decimal" min="0" step="0.01" required></div><div><label for="cpd">Date</label><input id="cpd" type="date" required></div></div>
+    <label for="cpf">Paid from</label><select id="cpf"></select>
+    <label for="cpn">Note (optional)</label><input id="cpn" maxlength="60">
+    <div class="err" id="cpErr"></div>
+    <button class="acc" style="width:100%"><span data-i="check"></span>Save payment</button>
   </form>
 </div>
 
@@ -528,7 +584,7 @@ const CI = {"Groceries":["🛒","#2E9E6B"],"Bills":["💡","#E0A100"],"Food & di
 let CATS = Object.keys(CI); const DEF_CATS = CATS.slice();
 const catIcon = c => { const [e, k] = CI[c] || CI.Other; return `<span class="ci" style="background:${k}22">${e}</span>`; };
 const catCol = c => (CI[c] || CI.Other)[1];
-const P = {gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',edit:'<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"/>',plus:'<path d="M12 5v14M5 12h14"/>',download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="M9 18l6-6-6-6"/>',target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',wallet:'<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4M4 6v12a2 2 0 0 0 2 2h14v-4M18 12a2 2 0 0 0 0 4h4v-4z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',repeat:'<path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>',chart:'<path d="M18 20V10M12 20V4M6 20v-6"/>',x:'<path d="M18 6L6 18M6 6l12 12"/>',check:'<path d="M20 6L9 17l-5-5"/>',alert:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>'};
+const P = {card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',edit:'<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"/>',plus:'<path d="M12 5v14M5 12h14"/>',download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="M9 18l6-6-6-6"/>',target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',wallet:'<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4M4 6v12a2 2 0 0 0 2 2h14v-4M18 12a2 2 0 0 0 0 4h4v-4z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',repeat:'<path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>',chart:'<path d="M18 20V10M12 20V4M6 20v-6"/>',x:'<path d="M18 6L6 18M6 6l12 12"/>',check:'<path d="M20 6L9 17l-5-5"/>',alert:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>'};
 const ic = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(el => el.innerHTML = ic(el.dataset.i));
 
@@ -585,19 +641,19 @@ $('stCats').onclick = async e => {
   const custom = catCfg.custom.filter(c => c.n !== n), removed = DEF_CATS.includes(n) ? catCfg.removed.concat(n) : catCfg.removed;
   try { await saveCats(custom, removed); } catch (err) { alert('Could not remove. Try again.'); }
 };
-const TAB_KEYS = ['home','acc','loan','cal','chart','rep'], TAB_NAMES = {home:'Expenses', acc:'Accounts', loan:'Borrow / Lend', cal:'Calendar', chart:'Charts', rep:'Reports'};
-const tabsShown = () => { try { const v = JSON.parse(localStorage.getItem('tabsShown')); if (Array.isArray(v)) return TAB_KEYS.filter(k => k === 'home' || v.includes(k)); } catch (e) {} return TAB_KEYS; };
+const TAB_KEYS = ['home','acc','card','loan','cal','chart','rep'], TAB_NAMES = {home:'Expenses', acc:'Accounts', card:'Credit cards', loan:'Borrow / Lend', cal:'Calendar', chart:'Charts', rep:'Reports'};
+const tabsShown = () => { try { const v = JSON.parse(localStorage.getItem('tabsShown')), known = JSON.parse(localStorage.getItem('tabsKnown')) || ['home','acc','loan','cal','chart','rep']; if (Array.isArray(v)) return TAB_KEYS.filter(k => k === 'home' || v.includes(k) || !known.includes(k)); } catch (e) {} return TAB_KEYS; };
 function applyTabs() {
   const on = tabsShown(), bs = [...$('tabs').children];
   bs.forEach(b => b.classList.toggle('hide', !on.includes(b.dataset.t)));
-  $('tabs').style.gridTemplateColumns = `repeat(${on.length}, minmax(0, 1fr))`;
+  $('tabs').style.gridTemplateColumns = `repeat(${on.length}, minmax(0, 1fr))`; $('tabs').style.setProperty('--tf', on.length > 6 ? 'clamp(8px,2.35vw,10.5px)' : 'clamp(9px,2.9vw,11px)');
   const cur = bs.find(b => b.classList.contains('on')); if (cur && !on.includes(cur.dataset.t)) bs[0].click();
 }
 const renderTabList = () => { const on = tabsShown(); $('stTabList').innerHTML = TAB_KEYS.map(k => `<label class="ck"><input type="checkbox" data-tk="${k}" ${on.includes(k) ? 'checked' : ''} ${k === 'home' ? 'disabled' : ''}><span>${TAB_NAMES[k]}</span></label>`).join(''); };
 $('stTabList').onchange = e => {
   const k = e.target.dataset.tk; if (!k) return;
   const on = new Set(tabsShown()); e.target.checked ? on.add(k) : on.delete(k);
-  try { localStorage.setItem('tabsShown', JSON.stringify([...on])); } catch (err) {}
+  try { localStorage.setItem('tabsShown', JSON.stringify([...on])); localStorage.setItem('tabsKnown', JSON.stringify(TAB_KEYS)); } catch (err) {}
   applyTabs();
 };
 applyTabs();
@@ -637,9 +693,9 @@ const abMsg = (t, ok) => { $('abMsg').textContent = t; $('abMsg').style.color = 
 async function snapshotData() {
   const col = async c => Object.fromEntries((await db.collection(c).get()).docs.map(x => [x.id, x.data()]));
   const sd = async p => { const x = await db.doc(p).get(); return x.exists ? x.data() : null; };
-  const [expenses, accs, deps, lns] = await Promise.all(['expenses','accounts','deposits','loans'].map(col));
+  const [expenses, accs, deps, lns, pays] = await Promise.all(['expenses','accounts','deposits','loans','payments'].map(col));
   const [bu, al, ca, ap] = await Promise.all(['settings/budget','settings/alert','settings/categories','settings/app'].map(sd));
-  return {app:'gom-family-book', version:1, exported:new Date().toISOString(), expenses, accounts:accs, deposits:deps, loans:lns, settings:{budget:bu, alert:al, categories:ca, app:ap}};
+  return {app:'gom-family-book', version:1, exported:new Date().toISOString(), expenses, accounts:accs, deposits:deps, loans:lns, payments:pays, settings:{budget:bu, alert:al, categories:ca, app:ap}};
 }
 async function runBackup(by) {
   const d = await snapshotData(), json = JSON.stringify(d);
@@ -693,6 +749,130 @@ $('abList').onclick = async e => {
       a.download = 'gom-family-book-backup-' + new Date(Number(id)).toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } else restoreFrom(JSON.parse(x.data().json), abMsg);
   } catch (err) { abMsg('Could not open that backup. Try again.'); }
+};
+
+// ---- Cards tab ----
+let ckEdit = null;
+function cardHtml(a, s) {
+  const over = s.dueNow > 0 && s.days < 0, cyc = s.mine.filter(x => x.date > s.last).sort((p, q) => q.date.localeCompare(p.date));
+  const stm = s.dueNow > 0
+    ? `Statement ${fmtD(s.last)}: <b>${inr.format(s.stmt)}</b> · paid ${inr.format(s.paidSince)} · <b class="${over ? 'neg' : ''}">pay ${inr.format(s.dueNow)} by ${fmtD(s.due)} (${over ? 'overdue' : s.days === 0 ? 'today' : s.days + ' days left'})</b>`
+    : s.stmt > 0 ? `Statement ${fmtD(s.last)}: ${inr.format(s.stmt)} · <b class="pos">paid in full ✓</b>` : `Statement ${fmtD(s.last)}: nothing to pay`;
+  return `<div class="card"><div class="t" style="justify-content:space-between"><div class="t"><span class="ci" style="background:#5B6CE022;color:#5B6CE0">${ic('card')}</span><b>${esc(a.name)}</b></div><button class="ghost" data-kedit="${a.id}" style="color:var(--pri)">${ic('edit')} Edit card</button></div>
+  <div class="row" style="margin-top:10px"><div><div class="m">Owed now</div><div class="${s.outstanding > 0 ? 'neg' : ''}" style="font-size:22px;font-weight:800">${inr.format(s.outstanding)}</div></div><div><div class="m">Available credit</div><div class="pos" style="font-size:22px;font-weight:800">${s.lim ? inr.format(Math.max(0, s.avail)) : '—'}</div></div></div>
+  ${s.lim ? `<div class="track"><i class="${s.util >= 90 ? 'over' : ''}" style="width:${Math.min(100, Math.max(0, s.util))}%"></i></div><div class="m" style="margin-top:4px">${Math.round(s.util)}% of ${inr.format(s.lim)} limit used</div>` : ''}
+  <div class="m" style="margin-top:8px">Billing date: ${ord(a.billDay)} of every month · pay within ${a.dueDays || 20} days · next statement ${fmtD(s.next)}</div>
+  <div style="margin-top:6px">${stm}</div><div class="m" style="margin-top:4px">Spent since last statement: ${inr.format(s.unbilled)}</div>
+  <div class="row" style="margin-top:10px"><button class="acc" data-kpay="${a.id}">Pay this card</button></div>
+  <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mute);font-weight:700">Entries since last statement (${cyc.length})</summary>${cyc.length ? cyc.map(entryRow).join('') : '<div class="empty">None yet. Add an expense with this card as the account.</div>'}</details>
+  <details style="margin-top:4px"><summary style="cursor:pointer;color:var(--mute);font-weight:700">Billing cycle spends</summary>${cycleRows(a, s)}</details></div>`;
+}
+function renderCards() {
+  const cs = accounts.filter(isCard), st = cs.map(a => [a, cardStats(a)]), owed = sum(st, x => x[1].outstanding), lim = sum(st, x => x[1].lim);
+  $('kOwed').textContent = inr.format(owed);
+  $('kSub').textContent = !cs.length ? 'Add your first card to start tracking.' : lim ? `${inr.format(Math.max(0, lim - owed))} available of ${inr.format(lim)} total limit` : 'No credit limits set';
+  $('kBar').style.width = lim ? Math.min(100, Math.max(0, owed / lim * 100)) + '%' : '0%'; $('kBar').className = lim && owed > lim ? 'over' : '';
+  const al = cardAlerts(); $('cAlerts').classList.toggle('hide', !al.length);
+  $('cAlerts').innerHTML = al.length ? `${ic('alert')}<div><b>Credit card alerts</b><div class="m">${al.join('<br>')}</div></div>` : '';
+  $('cardList').innerHTML = st.length ? st.map(([a, s]) => cardHtml(a, s)).join('') : '<div class="card"><div class="empty">No cards yet. Tap Add card. Any expense saved with a card as its account appears here automatically.</div></div>';
+  $('payList').innerHTML = payments.length ? payments.map(p => `<div class="exp"><div class="t"><span class="ci" style="background:#2E9E6B22;color:#2E9E6B">${ic('check')}</span><div><div>${esc((accounts.find(a => a.id === p.card) || {}).name || 'Card')}${p.note ? ' – ' + esc(p.note) : ''}</div><div class="m">${esc(p.name || '')} · ${fmtDY(p.date)} · from ${p.from ? esc(accName(p.from)) : 'not tracked'}</div></div></div><div class="amt pos">${inr.format(p.amount)}${p.uid === user.uid ? `<br><button class="ghost" data-kpedit="${p.id}" aria-label="Edit payment">${ic('edit')}</button>${canDel(p) ? `<button class="ghost" data-kpdel="${p.id}" aria-label="Delete payment">${ic('trash')}</button>` : ''}` : ''}</div></div>`).join('') : '<div class="empty">No card payments yet.</div>';
+  const ms = [], t0 = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(t0.getFullYear(), t0.getMonth() - i, 1); ms.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+  chart($('kv1'), 'bar', ms.map(mlabel), cs.map((a, i) => ({name:a.name, data:ms.map(k => netOf(items.filter(x => x.accId === a.id && x.date.startsWith(k)))), color:PAL[i % PAL.length]})));
+  chart($('kv2'), 'bar', cs.map(a => a.name), [{name:'Owed', data:st.map(x => Math.max(0, x[1].outstanding))}, {name:'Credit limit', data:st.map(x => x[1].lim), color:'#FF9A62'}]);
+  const kc = $('kvc').value; $('kvc').innerHTML = cs.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join(''); if (cs.some(a => a.id === kc)) $('kvc').value = kc;
+  const ka = cs.find(a => a.id === $('kvc').value) || cs[0];
+  if (ka) { const cy = cardCycles(ka).slice().reverse(), mine = items.filter(x => x.accId === ka.id); chart($('kv3'), 'bar', cy.map(c => c.cur ? 'Now' : fmtD(c.end)), [{name:'Spent in cycle', data:cy.map(c => netOf(mine.filter(x => x.date >= c.start && x.date <= c.end)))}]); }
+  else chart($('kv3'), 'bar', [], [{name:'', data:[]}]);
+}
+function openCard(a) {
+  ckEdit = a ? a.id : null; $('cdTitle').textContent = a ? 'Edit credit card' : 'Add credit card'; $('cdDel').classList.toggle('hide', !a); $('cdErr').textContent = '';
+  $('cds').value = a ? a.since || today() : today(); $('cdn').value = a ? a.name : ''; $('cdl').value = a ? a.limit || '' : ''; $('cdo').value = a ? a.owed0 || 0 : 0; $('cdb').value = a ? a.billDay || 1 : 1;
+  $('cdd').value = a ? a.dueDays || 20 : 20; $('cdp').value = a ? (a.alertPct == null ? 80 : a.alertPct) : 80; $('cdr').value = a ? (a.remind == null ? 3 : a.remind) : 3;
+  openSheet('ksheet', true);
+}
+$('addCard').onclick = () => openCard();
+$('kvc').onchange = () => renderCards();
+$('closeCK').onclick = () => openSheet('ksheet', false);
+$('ckForm').onsubmit = async e => {
+  e.preventDefault(); $('cdErr').textContent = '';
+  const num = (id, lo, hi) => Math.min(hi, Math.max(lo, parseFloat($(id).value) || 0));
+  const data = {name:$('cdn').value.trim(), kind:'card', limit:num('cdl', 0, 1e9), owed0:num('cdo', 0, 1e9), billDay:Math.round(num('cdb', 1, 31)), dueDays:Math.round(num('cdd', 1, 60)), alertPct:Math.round(num('cdp', 0, 100)), remind:Math.round(num('cdr', 0, 30)), since:$('cds').value || today()};
+  if (!data.name) { $('cdErr').textContent = 'Enter the card name.'; return; }
+  try {
+    if (ckEdit) await db.collection('accounts').doc(ckEdit).update(data);
+    else await db.collection('accounts').add({...data, opening:0, created:Date.now()});
+    openSheet('ksheet', false);
+  } catch (err) { $('cdErr').textContent = 'Could not save. Check your internet and try again.'; }
+};
+$('cdDel').onclick = async () => {
+  if (!ckEdit) return;
+  if (items.some(x => x.accId === ckEdit) || payments.some(p => p.card === ckEdit)) { $('cdErr').textContent = 'This card still has entries or payments. Move or delete them first.'; return; }
+  if (!confirm('Delete this card?')) return;
+  try { await db.collection('accounts').doc(ckEdit).delete(); openSheet('ksheet', false); } catch (err) { $('cdErr').textContent = 'Could not delete. Try again.'; }
+};
+function payInfo() {
+  const a = accounts.find(x => x.id === $('cpc').value); if (!a) { $('cpInfo').textContent = ''; return null; }
+  const s = cardStats(a); $('cpInfo').innerHTML = `Owed now <b>${inr.format(s.outstanding)}</b>` + (s.dueNow > 0 ? ` · statement due <b>${inr.format(s.dueNow)}</b> by ${fmtD(s.due)}` : ''); return s;
+}
+let cpEdit = null;
+function openPay(id, pay) {
+  const cs = accounts.filter(isCard); if (!cs.length) { alert('Add a card first.'); return; }
+  cpEdit = pay ? pay.id : null; $('cpTitle').textContent = pay ? 'Edit payment' : 'Pay credit card';
+  $('cpc').innerHTML = cs.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join(''); if (pay || id) $('cpc').value = pay ? pay.card : id;
+  $('cpf').innerHTML = banks().map(a => `<option value="${a.id}">${esc(a.name)} (${inr.format(balOf(a))})</option>`).join('') + '<option value="">Not tracked (paid from elsewhere)</option>';
+  if (pay) $('cpf').value = pay.from || '';
+  $('cpd').value = pay ? pay.date : today(); $('cpn').value = pay ? pay.note || '' : ''; $('cpErr').textContent = '';
+  const s = payInfo(); $('cpa').value = pay ? pay.amount : s && s.dueNow > 0 ? s.dueNow : ''; openSheet('psheet', true);
+}
+$('payCard').onclick = () => openPay();
+$('closeCP').onclick = () => openSheet('psheet', false);
+$('cpc').onchange = () => { const s = payInfo(); $('cpa').value = s && s.dueNow > 0 ? s.dueNow : ''; };
+$('cpForm').onsubmit = async e => {
+  e.preventDefault(); $('cpErr').textContent = '';
+  const amount = parseFloat($('cpa').value); if (!(amount > 0)) { $('cpErr').textContent = 'Enter an amount greater than 0.'; return; }
+  const data = {card:$('cpc').value, from:$('cpf').value, amount, date:$('cpd').value, note:$('cpn').value.trim()};
+  try { if (cpEdit) await db.collection('payments').doc(cpEdit).update(data); else await db.collection('payments').add({...data, uid:user.uid, name:nameOf(user), created:Date.now()}); openSheet('psheet', false); }
+  catch (err) { $('cpErr').textContent = 'Could not save. Check your internet and try again.'; }
+};
+$('t-card').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.kedit) { const a = accounts.find(x => x.id === d.kedit); if (a) openCard(a); }
+  else if (d.kpay) openPay(d.kpay);
+  else if (d.kpedit) { const pp = payments.find(x => x.id === d.kpedit); if (pp && pp.uid === user.uid) openPay(null, pp); }
+  else if (d.kpdel) {
+    const p = payments.find(x => x.id === d.kpdel);
+    if (!p || !canDel(p)) { alert('Payments can be deleted only on the day they were added.'); return; }
+    if (confirm('Delete this payment?')) { try { await db.collection('payments').doc(p.id).delete(); } catch (err) { alert('Could not delete. Try again.'); } }
+  }
+});
+
+// ---- Daily reminder: in the app, plus a repeating alarm in the phone's calendar ----
+const rmGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+const rmSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function renderReminder() {
+  const box = $('remBox'); if (!user || !expReady || rmGet('remOn', '1') !== '1') { box.classList.add('hide'); return; }
+  const n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+  const show = hm >= rmGet('remTime', '21:00') && !items.some(x => x.uid === user.uid && x.date === today()) && rmGet('remSkip', '') !== today();
+  box.classList.toggle('hide', !show);
+  box.innerHTML = show ? `${ic('bell')}<div><b>Add today's expenses</b><div class="m">You have not added any expense for today yet.</div><div style="margin-top:6px"><button class="acc" data-remadd="1">Add now</button> <button class="ghost" data-remx="1">Not today</button></div></div>` : '';
+}
+$('remBox').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.remx) { rmSet('remSkip', today()); renderReminder(); } else if (b.dataset.remadd) $('fab').click(); };
+setInterval(renderReminder, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderReminder(); });
+function renderRm() { $('rmOn').checked = rmGet('remOn', '1') === '1'; $('rmTime').value = rmGet('remTime', '21:00'); }
+$('rmOn').onchange = () => { rmSet('remOn', $('rmOn').checked ? '1' : '0'); renderReminder(); };
+$('rmTime').onchange = () => { rmSet('remTime', $('rmTime').value || '21:00'); renderReminder(); };
+$('rmIcs').onclick = () => {
+  const t = ($('rmTime').value || '21:00').split(':'), now = new Date(), st = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(t[0]), Number(t[1]));
+  if (st <= now) st.setDate(st.getDate() + 1);
+  const p2 = n => String(n).padStart(2, '0'), f = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  const url = location.href.split('#')[0], e2 = x => x.replace(/[\\;,]/g, m => '\\' + m);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Family Book//Daily reminder//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:familybook-daily-' + Date.now() + '@familybook',
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART:' + f(st), 'DTEND:' + f(new Date(st.getTime() + 15 * 60000)), 'RRULE:FREQ=DAILY',
+    'SUMMARY:' + e2("Add today's expenses - " + appName), 'DESCRIPTION:' + e2('Open ' + url + ' and add the expenses you made today.'), 'URL:' + url,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e2("Add today's expenses"), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar'}));
+  a.download = 'family-book-daily-reminder.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 
 // ---- Cleanup: only the host (email + password) can authorize ----
@@ -754,6 +934,7 @@ function cleanupPlan() {
   if ($('cx1').checked) items.filter(inR).forEach(x => list.push(['expenses', x.id]));
   if ($('cx2').checked) deposits.filter(inR).forEach(x => list.push(['deposits', x.id]));
   if ($('cx3').checked) loans.filter(x => inR(x) && (!per || x.amount - paid(x) <= 0)).forEach(x => list.push(['loans', x.id]));
+  if ($('cx5').checked) payments.filter(inR).forEach(x => list.push(['payments', x.id]));
   if ($('cx4').checked && !per) accounts.forEach(a => list.push(['accounts', a.id]));
   return {list, label};
 }
@@ -763,7 +944,7 @@ $('clGo').onclick = () => {
   const pl = cleanupPlan(); if (pl.err) { $('clErr').textContent = pl.err; return; }
   if (!pl.list.length) { $('clErr').textContent = 'Nothing matches, so there is nothing to remove.'; return; }
   const cnt = c => pl.list.filter(x => x[0] === c).length;
-  const li = [['expenses', 'expense / credit note entries'], ['deposits', 'money-added records'], ['loans', 'borrow / lend records'], ['accounts', 'accounts']].filter(([c]) => cnt(c)).map(([c, n]) => `<li>${cnt(c)} ${n}</li>`).join('');
+  const li = [['expenses', 'expense / credit note entries'], ['deposits', 'money-added records'], ['loans', 'borrow / lend records'], ['payments', 'card payment records'], ['accounts', 'accounts and cards']].filter(([c]) => cnt(c)).map(([c, n]) => `<li>${cnt(c)} ${n}</li>`).join('');
   askHost('Authorize cleanup', `<b>${esc(pl.label)}</b> will permanently remove:<ul style="margin:6px 0 0 18px;padding:0">${li}</ul><div style="margin-top:6px">A backup file downloads first. Only the host can authorize this.</div>`, 'Authorize & delete', async fs => {
     $('bkBtn').click();
     const refs = pl.list.map(([c, id]) => fs.collection(c).doc(id));
@@ -788,11 +969,11 @@ $('stThemes').onclick = e => {
 };
 applyTheme();
 const bkMsg = (t, ok) => { $('bkMsg').textContent = t; $('bkMsg').style.color = ok ? 'var(--good)' : ''; };
-$('setBtn').onclick = () => { renderGeneral(); renderThemes(); renderTabList(); renderSettings(); renderHost(); renderAb(); loadBackups(); bkMsg(''); $('ncErr').textContent = ''; openSheet('ssheet', true); };
+$('setBtn').onclick = () => { renderGeneral(); renderRm(); renderThemes(); renderTabList(); renderSettings(); renderHost(); renderAb(); loadBackups(); bkMsg(''); $('ncErr').textContent = ''; openSheet('ssheet', true); };
 $('closeS').onclick = () => openSheet('ssheet', false);
 $('bkBtn').onclick = () => {
   const col = a => Object.fromEntries(a.map(({id, ...r}) => [id, r]));
-  const data = {app:'gom-family-book', version:1, exported:new Date().toISOString(), expenses:col(items), accounts:col(accounts), deposits:col(deposits), loans:col(loans), settings:{budget:{amount:budget}, alert:{amount:limit}, categories:catCfg}};
+  const data = {app:'gom-family-book', version:1, exported:new Date().toISOString(), expenses:col(items), accounts:col(accounts), deposits:col(deposits), loans:col(loans), payments:col(payments), settings:{budget:{amount:budget}, alert:{amount:limit}, categories:catCfg}};
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}));
   a.download = 'gom-family-book-backup-' + today() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -804,6 +985,7 @@ async function restoreFrom(d, say = bkMsg) {
   if (!d || d.app !== 'gom-family-book' || !cols.every(c => d[c] && typeof d[c] === 'object')) { say('This does not look like a backup from this app.'); return; }
   const ops = [];
   cols.forEach(c => Object.entries(d[c]).forEach(([id, r]) => { if (r && typeof r === 'object' && id && !id.includes('/')) ops.push([db.collection(c).doc(id), r]); }));
+  if (d.payments && typeof d.payments === 'object') Object.entries(d.payments).forEach(([id, r]) => { if (r && typeof r === 'object' && id && !id.includes('/')) ops.push([db.collection('payments').doc(id), r]); });
   const n = ops.length, st = d.settings || {};
   if (st.budget) ops.push([db.doc('settings/budget'), {amount:Number(st.budget.amount) || 0}]);
   if (st.alert) ops.push([db.doc('settings/alert'), {amount:Number(st.alert.amount) || 0}]);
@@ -821,7 +1003,7 @@ $('rsFile').onchange = async e => {
   restoreFrom(d);
 };
 
-let NAMES = {};
+let NAMES = {}, payments = [], expReady = false;
 const nameOf = u => NAMES[u.uid] || (() => { const n = (u.email || 'member').split('@')[0]; return n.charAt(0).toUpperCase() + n.slice(1); })();
 const accName = id => (accounts.find(a => a.id === id) || {}).name || 'No account';
 const isCr = x => x.type === 'credit';
@@ -832,10 +1014,54 @@ const balOf = a => {
   items.forEach(x => { if (x.accId === a.id) b += isCr(x) ? x.amount : -x.amount; });
   loans.forEach(l => { if (l.accId === a.id) b += (l.kind === 'borrowed' ? 1 : -1) * (l.amount - paid(l)); });
   deposits.forEach(d => { if (d.accId === a.id) b += d.amount; });
+  payments.forEach(p => { if (p.from === a.id) b -= p.amount; });
   return b;
 };
 const inMonth = m => items.filter(x => x.date.startsWith(m));
 const netOf = list => sum(list, x => isCr(x) ? -x.amount : x.amount);
+
+// ---- Credit cards: kept apart from account balances ----
+const isCard = a => a.kind === 'card';
+const banks = () => accounts.filter(a => !isCard(a));
+const r2 = v => Math.round(v * 100) / 100;
+const ord = n => { n = Number(n) || 1; const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+function billDates(a) {
+  const bd = Number(a.billDay) || 1, T = today(), mk = (y, m) => ymd(new Date(y, m, Math.min(bd, new Date(y, m + 1, 0).getDate())));
+  let y = Number(T.slice(0, 4)), m = Number(T.slice(5, 7)) - 1, last = mk(y, m);
+  if (last > T) { m--; if (m < 0) { m = 11; y--; } last = mk(y, m); }
+  let ny = y, nm = m + 1; if (nm > 11) { nm = 0; ny++; }
+  return {last, next:mk(ny, nm), due:addDays(last, Number(a.dueDays) || 20)};
+}
+function cardStats(a) {
+  const mine = items.filter(x => x.accId === a.id), pays = payments.filter(p => p.card === a.id), o0 = Number(a.owed0) || 0, since = a.since || '0000-00-00';
+  const owedAt = d => (d >= since ? o0 : 0) + sum(mine.filter(x => x.date <= d), x => isCr(x) ? -x.amount : x.amount) - sum(pays.filter(p => p.date <= d), p => p.amount);
+  const {last, next, due} = billDates(a), lim = Number(a.limit) || 0, outstanding = r2(owedAt('9999-99-99')), stmt = r2(Math.max(0, owedAt(last)));
+  const paidSince = r2(sum(pays.filter(p => p.date > last), p => p.amount)), dueNow = r2(Math.max(0, stmt - paidSince));
+  return {owedAt, mine, pays, outstanding, stmt, paidSince, dueNow, lim, avail:lim - outstanding, util:lim ? outstanding / lim * 100 : 0, last, next, due,
+    days:Math.round((new Date(due + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5), unbilled:r2(netOf(mine.filter(x => x.date > last)))};
+}
+function cardCycles(a, n = 6) {
+  const bd = Number(a.billDay) || 1, mk = (y, m) => { const d = new Date(y, m, 1), y2 = d.getFullYear(), m2 = d.getMonth(); return ymd(new Date(y2, m2, Math.min(bd, new Date(y2, m2 + 1, 0).getDate()))); };
+  const {last} = billDates(a), y = Number(last.slice(0, 4)), m = Number(last.slice(5, 7)) - 1, out = [];
+  for (let k = -1; k < n - 1; k++) out.push({start:addDays(mk(y, m - k - 1), 1), end:mk(y, m - k), cur:k === -1});
+  return out;
+}
+function cycleRows(a, s) {
+  return cardCycles(a).map(c => {
+    const l = s.mine.filter(x => x.date >= c.start && x.date <= c.end);
+    return `<div class="exp"><div><div>${fmtD(c.start)} – ${fmtD(c.end)}${c.cur ? ' · current' : ''}</div><div class="m">${l.length} ${l.length === 1 ? 'entry' : 'entries'}${c.cur ? ' · not billed yet' : ' · statement ' + inr.format(Math.max(0, s.owedAt(c.end)))}</div></div><div class="amt">${inr.format(netOf(l))}</div></div>`;
+  }).join('');
+}
+function cardAlerts() {
+  const out = [];
+  accounts.filter(isCard).forEach(a => {
+    const s = cardStats(a), pct = Number(a.alertPct) || 0, rem = Number(a.remind) || 0;
+    if (pct > 0 && s.lim && s.util >= pct) out.push(`${esc(a.name)}: ${Math.round(s.util)}% of the limit used (${inr.format(s.outstanding)} of ${inr.format(s.lim)})`);
+    if (s.dueNow > 0 && s.days < 0) out.push(`${esc(a.name)}: ${inr.format(s.dueNow)} was due on ${fmtD(s.due)} (${-s.days} day${s.days === -1 ? '' : 's'} overdue)`);
+    else if (s.dueNow > 0 && rem > 0 && s.days <= rem) out.push(`${esc(a.name)}: pay ${inr.format(s.dueNow)} by ${fmtD(s.due)} (${s.days === 0 ? 'today' : s.days + ' day' + (s.days === 1 ? '' : 's') + ' left'})`);
+  });
+  return out;
+}
 
 // ---- Sign in / out ----
 $('loginForm').onsubmit = async e => {
@@ -860,10 +1086,11 @@ auth.onAuthStateChanged(u => {
   unsubs.push(db.doc('settings/app').onSnapshot(s => { if (s.exists && s.data().name) { try { localStorage.setItem('appName', s.data().name); } catch (e) {} applyAppName(s.data().name); } }, () => {}));
   unsubs.push(db.doc('settings/autobackup').onSnapshot(s => { abCfg = Object.assign({on:false, days:7, keep:10, last:''}, s.exists ? s.data() : {}); renderAb(); if (!abChecked) { abChecked = true; setTimeout(abCheck, 5000); } }, () => {}));
   unsubs.push(db.doc('settings/host').onSnapshot(s => { host = s.exists ? (s.data().email || '') : ''; renderHost(); }, () => {}));
-  unsubs.push(db.collection('expenses').onSnapshot(snap => {
+  unsubs.push(db.collection('expenses').onSnapshot(snap => { expReady = true;
     items = snap.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => b.date.localeCompare(a.date) || (b.created||0) - (a.created||0));
     render();
   }, fail));
+  unsubs.push(db.collection('payments').onSnapshot(snap => { payments = snap.docs.map(x => ({id:x.id, ...x.data()})).sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0)); render(); }, () => {}));
   unsubs.push(db.collection('accounts').onSnapshot(snap => {
     accounts = snap.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => (a.created||0) - (b.created||0));
     render();
@@ -883,9 +1110,9 @@ $('tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = b.dataset.t;
   [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b));
-  ['home','acc','loan','cal','chart','rep'].forEach(k => $('t-' + k).classList.toggle('hide', k !== t));
-  $('mnav').classList.toggle('hide', t === 'acc' || t === 'loan' || t === 'cal');
-  $('fab').classList.toggle('hide', t !== 'home' && t !== 'cal'); if (t === 'chart') drawCharts(); if (t === 'rep') renderReport(); if (t === 'cal') renderCal(); window.scrollTo(0, 0);
+  ['home','acc','card','loan','cal','chart','rep'].forEach(k => $('t-' + k).classList.toggle('hide', k !== t));
+  $('mnav').classList.toggle('hide', t === 'acc' || t === 'card' || t === 'loan' || t === 'cal');
+  $('fab').classList.toggle('hide', t !== 'home' && t !== 'cal'); if (t === 'chart') drawCharts(); if (t === 'rep') renderReport(); if (t === 'cal') renderCal(); if (t === 'card') renderCards(); window.scrollTo(0, 0);
 };
 $('prev').onclick = () => shift(-1);
 $('next').onclick = () => shift(1);
@@ -1112,10 +1339,12 @@ function render() {
   const hi = limit > 0 ? list.filter(x => !isCr(x) && x.amount >= limit) : [];
   $('alertBox').classList.toggle('hide', !hi.length);
   $('alertBox').innerHTML = hi.length ? `${ic('alert')}<div><b>${hi.length} high-spending ${hi.length > 1 ? 'entries' : 'entry'} this month</b><div class="m">${hi.slice(0, 3).map(x => `${esc(x.category)} ${inr.format(x.amount)} (${esc(x.name)}, ${fmtD(x.date)})`).join(' · ')}</div></div>` : '';
+  renderReminder();
+  const cAl = cardAlerts(); $('cardAlert').classList.toggle('hide', !cAl.length); $('cardAlert').innerHTML = cAl.length ? `${ic('alert')}<div><b>Credit card alerts</b><div class="m">${cAl.join('<br>')}</div></div>` : '';
 
   // selects (keep current choice)
-  const opts = accounts.length ? accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('') : '<option value="">Add an account first</option>';
-  ['ac','lac','dac'].forEach(id => { const v = $(id).value; $(id).innerHTML = opts; if (v) $(id).value = v; });
+  const mkOpts = arr => arr.length ? arr.map(a => `<option value="${a.id}">${isCard(a) ? '💳 ' : ''}${esc(a.name)}</option>`).join('') : '<option value="">Add an account first</option>';
+  [['ac', accounts], ['lac', banks()], ['dac', banks()]].forEach(([id, arr]) => { const v = $(id).value; $(id).innerHTML = mkOpts(arr); if (v) $(id).value = v; });
   const xa = $('xa').value, xc = $('xc').value;
   $('xa').innerHTML = '<option value="">All accounts</option>' + accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join(''); $('xa').value = xa;
   $('xc').innerHTML = '<option value="">All categories</option>' + CATS.map(c => `<option>${c}</option>`).join(''); $('xc').value = xc;
@@ -1133,8 +1362,8 @@ function render() {
   $('list').innerHTML = list.length ? list.map(entryRow).join('') : '<div class="empty">Add the first entry with the Add button.</div>';
 
   // accounts
-  $('totBal').textContent = inr.format(sum(accounts, balOf));
-  $('accList').innerHTML = accounts.length ? accounts.map(a => { const b = balOf(a); return `<div class="exp"><div class="t"><span class="ci" style="background:#3BA99C22">${ic('wallet')}</span><div>${esc(a.name)}<div class="m">Opening ${inr.format(Number(a.opening) || 0)}</div></div></div><div class="amt ${b < 0 ? 'neg' : ''}">${inr.format(b)}<br><button class="ghost" data-aedit="${a.id}" aria-label="Edit account">${ic('edit')}</button><button class="ghost" data-adel="${a.id}" aria-label="Delete account">${ic('trash')}</button></div></div>`; }).join('') : '<div class="empty">No accounts yet. Tap "Add account" above.</div>';
+  $('totBal').textContent = inr.format(sum(banks(), balOf));
+  $('accList').innerHTML = banks().length ? banks().map(a => { const b = balOf(a); return `<div class="exp"><div class="t"><span class="ci" style="background:#3BA99C22">${ic('wallet')}</span><div>${esc(a.name)}<div class="m">Opening ${inr.format(Number(a.opening) || 0)}</div></div></div><div class="amt ${b < 0 ? 'neg' : ''}">${inr.format(b)}<br><button class="ghost" data-aedit="${a.id}" aria-label="Edit account">${ic('edit')}</button><button class="ghost" data-adel="${a.id}" aria-label="Delete account">${ic('trash')}</button></div></div>`; }).join('') : '<div class="empty">No accounts yet. Tap "Add account" above.</div>';
   $('depList').innerHTML = deposits.length ? deposits.map(d => `<div class="exp"><div class="t"><span class="ci" style="background:#2E9E6B22;color:#2E9E6B">${ic('plus')}</span><div><div>${esc(d.note || 'Money added')}</div><div class="m">${esc(d.name || '')} · ${fmtDY(d.date)} · ${esc(accName(d.accId))}</div></div></div><div class="amt cr">+${inr.format(d.amount)}${d.uid === user.uid ? `<br><button class="ghost" data-dedit="${d.id}" aria-label="Edit">${ic('edit')}</button><button class="ghost" data-ddel="${d.id}" aria-label="Delete">${ic('trash')}</button>` : ''}</div></div>`).join('') : '<div class="empty">No money added yet. Tap "Add money to account".</div>';
 
   // loans
@@ -1147,6 +1376,7 @@ function render() {
   }).join('') : '<div class="empty">No borrow or lend records yet.</div>';
 
   if (!$('t-cal').classList.contains('hide')) renderCal();
+  if (!$('t-card').classList.contains('hide')) renderCards();
   if (!$('t-chart').classList.contains('hide')) drawCharts();
   if (!$('t-rep').classList.contains('hide')) renderReport();
 }
@@ -1264,7 +1494,7 @@ function drawCharts() {
   const ms = [];
   for (let i = 5; i >= 0; i--) { const d = new Date(y, m - 1 - i, 1), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); ms.push([mlabel(k), netOf(inMonth(k))]); }
   chart($('cvBud'), 'bar', ms.map(a => a[0]), [{name:'Spent', data:ms.map(a => a[1])}].concat(budget > 0 ? [{name:'Budget', data:ms.map(() => budget), color:'#FF9A62'}] : []));
-  chart($('cvAcc'), 'bar', accounts.map(a => a.name), [{name:'Spent this month', data:accounts.map(a => netOf(list.filter(x => x.accId === a.id)))}, {name:'Balance now', data:accounts.map(balOf), color:'#FF9A62'}]);
+  chart($('cvAcc'), 'bar', banks().map(a => a.name), [{name:'Spent this month', data:banks().map(a => netOf(list.filter(x => x.accId === a.id)))}, {name:'Balance now', data:banks().map(balOf), color:'#FF9A62'}]);
   drawCustom();
 }
 window.addEventListener('resize', () => { if (user && !$('t-chart').classList.contains('hide')) drawCharts(); });
@@ -1305,7 +1535,7 @@ $('xForm').onsubmit = async e => {
     const put = (img, cap, col, row) => { const c = ws.getCell(row, col + 1); c.value = cap; c.font = {bold:true, size:12, color:{argb:INK}}; ws.addImage(wb.addImage({base64:img, extension:'png'}), {tl:{col, row}, ext:{width:600, height:280}}); };
     const cg = agg(tx, 'category', 'net');
     put(mk('donut', cg.map(c => c[0]), [{data:cg.map(c => c[1])}], {colors:cg.map(c => catCol(c[0]))}), 'Expenses by category', 1, 7);
-    const al = accounts.filter(a => !acc || a.id === acc);
+    const al = accounts.filter(a => !isCard(a) && (!acc || a.id === acc));
     put(mk('bar', al.map(a => a.name), [{name:'Spent', data:al.map(a => netOf(tx.filter(x => x.accId === a.id)))}, {name:'Balance now', data:al.map(balOf), color:'#FF9A62'}]), 'Spent vs account balance', 7, 7);
     const td = agg(tx, p === 'month' ? 'day' : 'month', 'net');
     put(mk('line', td.map(x => p === 'month' ? x[0].slice(8) : mlabel(x[0])), [{name:p === 'month' ? 'Daily spend' : 'Monthly spend', data:td.map(x => x[1])}]), p === 'month' ? 'Daily spending trend' : 'Monthly spending trend', 1, 23);
@@ -1460,7 +1690,7 @@ window.addEventListener('resize', refit); window.addEventListener('orientationch
 
 // ---- Expand / collapse: tap any section heading ----
 const colState = () => { try { return JSON.parse(localStorage.getItem('collapsed')) || []; } catch (e) { return []; } };
-const HE = {'By category':'🧩','By person':'👨‍👩‍👧',"This month's entries":'🧾','Account balances':'🏦','Money added':'💰','Borrow / lend details':'🤝','Add borrow / lend':'✍️','calHead':'📅','calDayTitle':'🗓️','rTitle':'📑','Reports':'📊','Expenses by category':'🥧','Last 7 days':'📆','Spending trend this month':'📈','Spent vs account balance':'⚖️','Spent vs budget (6 months)':'🎯','Custom chart':'🎨','General':'⚙️','Auto backup':'🛟','Appearance':'🎨','Cleanup':'🧹','Tabs on screen':'🧭','Categories':'🏷️','Database backup & restore':'💾'};
+const HE = {'By category':'🧩','By person':'👨‍👩‍👧',"This month's entries":'🧾','Account balances':'🏦','Money added':'💰','Borrow / lend details':'🤝','Add borrow / lend':'✍️','calHead':'📅','calDayTitle':'🗓️','rTitle':'📑','Reports':'📊','Expenses by category':'🥧','Last 7 days':'📆','Spending trend this month':'📈','Spent vs account balance':'⚖️','Spent vs budget (6 months)':'🎯','Custom chart':'🎨','Card spending, last 6 months':'💳','Owed vs credit limit':'📏','Card payments':'🧾','Daily reminder':'⏰','Spending by billing cycle':'🔁','General':'⚙️','Auto backup':'🛟','Appearance':'🎨','Cleanup':'🧹','Tabs on screen':'🧭','Categories':'🏷️','Database backup & restore':'💾'};
 const HB = ['#FFE8DF','#DDF3EE','#EBE5FA','#DDEBFA','#FFF1CF','#FBE3F0'], HR = ['50%','10px','14px 14px 4px 14px','4px 14px 14px 14px'];
 document.querySelectorAll('#app .card > h2, .sec > h2').forEach((h, i) => {
   const box = h.parentElement, k = h.id || h.textContent.trim();
@@ -1476,7 +1706,7 @@ document.querySelectorAll('#app .card > h2, .sec > h2').forEach((h, i) => {
   h.onclick = flip; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
 });
 
-[$('sheet'), $('xsheet'), $('dsheet'), $('asheet'), $('ssheet'), $('chsheet')].forEach(s => s.addEventListener('click', e => { if (e.target === s) s.classList.add('hide'); }));
+[$('sheet'), $('xsheet'), $('dsheet'), $('asheet'), $('ssheet'), $('chsheet'), $('ksheet'), $('psheet')].forEach(s => s.addEventListener('click', e => { if (e.target === s) s.classList.add('hide'); }));
 </script>
 </body>
 </html>
